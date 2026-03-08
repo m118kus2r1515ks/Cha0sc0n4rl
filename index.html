@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Battle Rhythm Calendar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: #2a2f42;
+    --accent: #c8a84b;
+    --accent2: #4b7fc8;
+    --text: #d4d8e8;
+    --text-dim: #6b7394;
+    --danger: #c84b4b;
+    --success: #4bc87a;
+    --header-h: 56px;
+
+    /* Section colors */
+    --s1: #c84b4b; --s1-bg: rgba(200,75,75,0.15);
+    --s2: #4b7fc8; --s2-bg: rgba(75,127,200,0.15);
+    --s3: #c8a84b; --s3-bg: rgba(200,168,75,0.15);
+    --s4: #4bc87a; --s4-bg: rgba(75,200,122,0.15);
+    --s5: #c84bb0; --s5-bg: rgba(200,75,176,0.15);
+    --s6: #4bc8c8; --s6-bg: rgba(75,200,200,0.15);
+    --s7: #c87a4b; --s7-bg: rgba(200,122,75,0.15);
+    --s8: #7a4bc8; --s8-bg: rgba(122,75,200,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ─────────────────────────────── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 20px;
+    height: var(--header-h);
+  }
+
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  header .divider { width: 1px; height: 28px; background: var(--border); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  .btn.primary:hover { opacity: .85; }
+  .btn.danger { border-color: var(--danger); color: var(--danger); }
+  .btn.danger:hover { background: rgba(200,75,75,.15); }
+
+  header .spacer { flex: 1; }
+
+  /* ── LAYOUT ─────────────────────────────── */
+  .layout { display: flex; height: calc(100vh - var(--header-h)); }
+
+  /* ── SIDEBAR ─────────────────────────────── */
+  .sidebar {
+    width: 240px; min-width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 14px 16px 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .sections-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+
+  .section-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: background .1s;
+    position: relative;
+  }
+  .section-item:hover { background: var(--surface2); }
+  .section-item.active { background: var(--surface2); }
+
+  .section-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .section-name {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 400;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .section-count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .section-actions {
+    display: none; gap: 4px;
+    position: absolute; right: 8px;
+  }
+  .section-item:hover .section-actions { display: flex; }
+  .section-item:hover .section-count { display: none; }
+
+  .icon-btn {
+    width: 22px; height: 22px;
+    border: none; background: transparent;
+    color: var(--text-dim); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 3px; font-size: 13px;
+    transition: all .1s;
+  }
+  .icon-btn:hover { color: var(--accent); background: rgba(200,168,75,.1); }
+  .icon-btn.del:hover { color: var(--danger); background: rgba(200,75,75,.1); }
+
+  /* ── CALENDAR GRID ─────────────────────────────── */
+  .cal-wrap { flex: 1; overflow-y: auto; overflow-x: auto; }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: 64px repeat(7, 1fr);
+    min-width: 780px;
+    position: relative;
+  }
+
+  /* Day headers */
+  .cal-day-header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    padding: 10px 8px;
+    text-align: center;
+    display: grid;
+    grid-template-columns: 64px repeat(7, 1fr);
+    grid-column: 1 / -1;
+  }
+
+  .day-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    padding: 0 4px;
+    text-align: center;
+  }
+  .day-label.first { /* time column placeholder */ }
+
+  /* Time slot rows */
+  .time-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    padding: 4px 6px 0 0;
+    text-align: right;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid rgba(42,47,66,.5);
+    min-height: 40px;
+    position: relative;
+    top: -6px;
+    user-select: none;
+  }
+
+  .slot {
+    min-height: 40px;
+    border-right: 1px solid rgba(42,47,66,.4);
+    border-bottom: 1px solid rgba(42,47,66,.3);
+    position: relative;
+    padding: 2px;
+    cursor: pointer;
+    transition: background .1s;
+  }
+  .slot:hover { background: rgba(200,168,75,.05); }
+  .slot:last-child { border-right: none; }
+
+  /* Alternating hour shading */
+  .slot.hour-even { background: rgba(255,255,255,.01); }
+  .slot.hour-even:hover { background: rgba(200,168,75,.06); }
+
+  /* Events inside slots */
+  .event-block {
+    display: flex;
+    border-radius: 3px;
+    padding: 3px 6px;
+    margin-bottom: 2px;
+    font-size: 11px;
+    line-height: 1.3;
+    cursor: pointer;
+    border-left: 3px solid;
+    transition: opacity .1s, transform .1s;
+    position: relative;
+    z-index: 1;
+  }
+  .event-block:hover { opacity: .85; transform: translateX(1px); }
+
+  .event-block .ev-title { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .event-block .ev-section { font-size: 9px; font-family: 'IBM Plex Mono', monospace; opacity: .7; margin-top: 1px; }
+
+  /* ── MODAL ─────────────────────────────── */
+  .modal-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    width: min(480px, 95vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0,0,0,.6);
+  }
+
+  .modal h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+  .field select option { background: var(--surface2); }
+  .field textarea { resize: vertical; min-height: 60px; }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* Days of week checkboxes */
+  .dow-grid { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dow-item input { display: none; }
+  .dow-item label {
+    display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all .15s;
+    color: var(--text-dim);
+  }
+  .dow-item input:checked + label {
+    border-color: var(--accent);
+    background: rgba(200,168,75,.15);
+    color: var(--accent);
+  }
+
+  /* Color picker row */
+  .color-row { display: flex; gap: 8px; align-items: center; }
+  .color-swatch {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer; transition: transform .1s;
+  }
+  .color-swatch:hover { transform: scale(1.15); }
+  .color-swatch.selected { border-color: white; }
+
+  /* ── LEGEND ─────────────────────────────── */
+  .legend {
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--text-dim);
+  }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* ── TOAST ─────────────────────────────── */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+    background: var(--surface2); border: 1px solid var(--accent);
+    border-radius: 6px; padding: 10px 20px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+    color: var(--accent); z-index: 999;
+    transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+    pointer-events: none;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── EXPORT / IMPORT ─────────────────────────────── */
+  .import-zone {
+    border: 2px dashed var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s;
+    font-size: 13px; color: var(--text-dim);
+  }
+  .import-zone:hover { border-color: var(--accent); color: var(--accent); }
+
+
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Power Apps note */
+  .pa-banner {
+    background: rgba(75,127,200,.1);
+    border-top: 1px solid rgba(75,127,200,.3);
+    padding: 10px 20px;
+    font-size: 12px; color: var(--accent2);
+    font-family: 'IBM Plex Mono', monospace;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .no-events { 
+    font-size: 11px; color: var(--text-dim); 
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 4px 6px; opacity: .5;
+  }
+
+  /* ── VIEW TOGGLE ─────────────────────────────── */
+  .view-toggle {
+    display: flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden;
+  }
+  .vtoggle {
+    padding: 6px 16px;
+    background: transparent; border: none;
+    color: var(--text-dim);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; letter-spacing: 1.5px;
+    cursor: pointer; transition: all .15s;
+  }
+  .vtoggle:first-child { border-right: 1px solid var(--border); }
+  .vtoggle.active { background: var(--accent); color: var(--bg); font-weight: 600; }
+  .vtoggle:not(.active):hover { color: var(--accent); }
+
+  /* ── MONTH GRID ─────────────────────────────── */
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    flex: 1;
+    align-content: start;
+  }
+  .month-day-header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px; letter-spacing: 2px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 10px 4px;
+    grid-column: span 1;
+  }
+  .month-cell {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    min-height: 120px;
+    padding: 4px;
+    vertical-align: top;
+    cursor: pointer;
+    transition: background .1s;
+    position: relative;
+  }
+  .month-cell:hover { background: rgba(200,168,75,.04); }
+  .month-cell:nth-child(7n) { border-right: none; }
+  .month-cell.other-month { opacity: .35; }
+  .month-cell.today .month-date-num {
+    background: var(--accent); color: var(--bg);
+    border-radius: 50%; width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .month-date-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; color: var(--text-dim);
+    margin-bottom: 4px;
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .month-event {
+    display: flex; align-items: center; gap: 4px;
+    border-radius: 2px;
+    padding: 2px 5px;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    border-left: 2px solid;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: opacity .1s;
+    max-width: 100%;
+  }
+  .month-event:hover { opacity: .8; }
+  .month-more {
+    font-size: 9px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-dim);
+    padding: 1px 4px;
+    cursor: pointer;
+  }
+  .month-more:hover { color: var(--accent); }
+
+
+  /* ══════════════════════════════════════════
+     PRINT STYLES
+  ══════════════════════════════════════════ */
+  @media print {
+    @page { size: landscape; margin: 8mm 8mm 8mm 8mm; }
+
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+    body { background: #fff !important; color: #111 !important; font-family: Arial, sans-serif !important; }
+
+    /* Hide everything by default */
+    header, .sidebar, #toast, .modal-backdrop,
+    #calWrap, #monthWrap { display: none !important; }
+
+    /* Show only the print container */
+    #printContainer { display: block !important; width: 100%; }
+
+    .print-header {
+      display: flex !important;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid #111;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+    .print-title {
+      font-family: Arial, sans-serif;
+      font-size: 16pt;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #111;
+    }
+    .print-subtitle {
+      font-size: 9pt;
+      color: #444;
+    }
+    .print-legend {
+      display: flex !important;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .print-legend-item {
+      display: flex !important;
+      align-items: center;
+      gap: 3px;
+      font-size: 7pt;
+    }
+    .print-legend-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      flex-shrink: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* ── WEEK PRINT GRID ── */
+    .print-week-grid {
+      display: grid !important;
+      grid-template-columns: 38px repeat(7, 1fr);
+      width: 100%;
+      border-top: 1px solid #ccc;
+      border-left: 1px solid #ccc;
+      font-size: 6.5pt;
+    }
+    .print-week-grid .ph { /* placeholder */ }
+    .print-day-hdr {
+      background: #f0f0f0 !important;
+      border-right: 1px solid #ccc;
+      border-bottom: 1px solid #999;
+      padding: 3px 2px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 7.5pt;
+      letter-spacing: 1px;
+    }
+    .print-time-lbl {
+      border-right: 1px solid #ccc;
+      border-bottom: 1px solid #eee;
+      padding: 1px 3px 0 0;
+      text-align: right;
+      font-size: 6pt;
+      color: #777;
+      min-height: 16px;
+      line-height: 1;
+    }
+    .print-time-lbl.half { border-bottom: 1px solid #f5f5f5; color: #ccc; }
+    .print-slot {
+      border-right: 1px solid #ddd;
+      border-bottom: 1px solid #eee;
+      padding: 1px;
+      min-height: 16px;
+      vertical-align: top;
+    }
+    .print-slot.half { border-bottom: 1px solid #f5f5f5; }
+    .print-event {
+      border-radius: 2px;
+      padding: 1px 3px;
+      margin-bottom: 1px;
+      font-size: 6pt;
+      font-weight: bold;
+      border-left: 2px solid;
+      line-height: 1.2;
+      overflow: hidden;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    /* ── MONTH PRINT GRID ── */
+    .print-month-grid {
+      display: grid !important;
+      grid-template-columns: repeat(7, 1fr);
+      width: 100%;
+      border-top: 1px solid #ccc;
+      border-left: 1px solid #ccc;
+    }
+    .print-month-day-hdr {
+      background: #f0f0f0 !important;
+      border-right: 1px solid #ccc;
+      border-bottom: 1px solid #999;
+      padding: 3px 4px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 7.5pt;
+      letter-spacing: 1px;
+    }
+    .print-month-cell {
+      border-right: 1px solid #ddd;
+      border-bottom: 1px solid #ddd;
+      padding: 3px;
+      min-height: 72px;
+      vertical-align: top;
+    }
+    .print-month-cell.other-month { background: #fafafa !important; }
+    .print-month-cell:nth-child(7n) { border-right: 1px solid #ccc; }
+    .print-date-num {
+      font-size: 7.5pt;
+      font-weight: bold;
+      color: #555;
+      margin-bottom: 2px;
+    }
+    .print-date-num.today-num {
+      background: #c8a84b !important;
+      color: white !important;
+      border-radius: 50%;
+      width: 16px; height: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 6.5pt;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .print-month-event {
+      border-radius: 2px;
+      padding: 1px 4px;
+      margin-bottom: 1px;
+      font-size: 6pt;
+      font-weight: 600;
+      border-left: 2px solid;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+
+
+  /* ══════════════════════════════════════════
+     MOBILE RESPONSIVE STYLES
+  ══════════════════════════════════════════ */
+
+  /* Mobile day picker bar */
+  #mobileDayBar {
+    display: none;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0;
+    scrollbar-width: none;
+  }
+  #mobileDayBar::-webkit-scrollbar { display: none; }
+
+  .mobile-day-tabs {
+    display: flex;
+    min-width: max-content;
+    padding: 0 4px;
+  }
+
+  .mobile-day-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 14px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all .15s;
+    min-width: 52px;
+  }
+  .mobile-day-tab.active {
+    border-bottom-color: var(--accent);
+  }
+  .mobile-day-tab .tab-day {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+  }
+  .mobile-day-tab.active .tab-day { color: var(--accent); }
+  .mobile-day-tab .tab-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    margin-top: 3px;
+    background: transparent;
+  }
+  .mobile-day-tab.has-events .tab-dot { background: var(--accent); }
+
+  /* Mobile single-day view */
+  #mobileView {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px;
+  }
+
+  .mobile-time-group {
+    margin-bottom: 4px;
+  }
+
+  .mobile-time-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    padding: 6px 0 2px;
+    border-bottom: 1px solid rgba(42,47,66,.4);
+    margin-bottom: 4px;
+  }
+
+  .mobile-event-card {
+    background: var(--surface2);
+    border-radius: 6px;
+    border-left: 4px solid;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: opacity .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-event-card:active { opacity: .75; }
+
+  .mobile-ev-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .mobile-ev-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .mobile-no-events {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-dim);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .mobile-add-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(200,168,75,.4);
+    z-index: 50;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .15s;
+  }
+  .mobile-add-fab:active { transform: scale(0.93); }
+
+  /* Mobile sidebar overlay */
+  #mobileSidebarOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.6);
+    z-index: 150;
+  }
+  #mobileSidebarOverlay.open { display: block; }
+
+  /* Mobile header tweaks */
+  @media (max-width: 768px) {
+    header {
+      padding: 0 12px;
+      gap: 8px;
+    }
+    header h1 {
+      font-size: 18px;
+      letter-spacing: 1.5px;
+    }
+    /* Hide desktop-only header items on mobile */
+    header .divider,
+    #monthNav,
+    .view-toggle,
+    header button:not(#mobileMenuBtn):not(#mobileAddBtn) {
+      display: none !important;
+    }
+    /* Show mobile menu btn */
+    #mobileMenuBtn { display: flex !important; }
+    #mobileAddBtn { display: flex !important; }
+
+    /* Hide desktop layout */
+    .layout { display: none !important; }
+
+    /* Show mobile UI */
+    #mobileDayBar { display: block !important; }
+    #mobileView { display: flex !important; flex-direction: column; }
+    .mobile-add-fab { display: flex !important; }
+
+    /* Make modals full-screen friendly */
+    .modal {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      border-radius: 12px 12px 0 0 !important;
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      max-height: 90vh !important;
+    }
+    .modal-backdrop {
+      align-items: flex-end !important;
+    }
+
+    /* Month view on mobile */
+    .month-cell { min-height: 70px; }
+    .month-event { font-size: 9px; }
+  }
+
+  @media (min-width: 769px) {
+    #mobileDayBar { display: none !important; }
+    #mobileView { display: none !important; }
+    .mobile-add-fab { display: none !important; }
+    #mobileMenuBtn { display: none !important; }
+    #mobileAddBtn { display: none !important; }
+    #mobileSidebarOverlay { display: none !important; }
+  }
+
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <h1>319TH CSSB · BATTLE RHYTHM</h1>
+  <div class="divider"></div>
+
+  <div class="spacer"></div>
+  <div class="view-toggle">
+    <button class="vtoggle active" id="vt-week" onclick="setView('week')">WEEK</button>
+    <button class="vtoggle" id="vt-month" onclick="setView('month')">MONTH</button>
+  </div>
+  <div class="divider"></div>
+  <div id="monthNav" style="display:none;align-items:center;gap:8px">
+    <button class="btn" style="padding:6px 10px" onclick="prevMonth()">&#8592;</button>
+    <span id="monthLabel" style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--accent);min-width:160px;text-align:center"></span>
+    <button class="btn" style="padding:6px 10px" onclick="nextMonth()">&#8594;</button>
+  </div>
+  <button class="btn" onclick="openImportModal()">⬆ IMPORT</button>
+  <button class="btn" onclick="exportData()">⬇ EXPORT</button>
+  <button class="btn" onclick="printCalendar()">🖨 PRINT</button>
+  <button class="btn primary" onclick="openEventModal()">+ ADD MEETING</button>
+  <!-- Mobile-only header buttons -->
+  <button id="mobileMenuBtn" class="btn" style="display:none;padding:7px 12px" onclick="toggleMobileSidebar()">☰</button>
+  <button id="mobileAddBtn" class="btn primary" style="display:none;padding:7px 12px" onclick="openEventModal(null, mobileSelectedDay, '0900')">+ ADD</button>
+</header>
+
+<!-- Mobile sidebar overlay -->
+<div id="mobileSidebarOverlay" onclick="toggleMobileSidebar()"></div>
+
+<!-- Mobile day picker bar -->
+<div id="mobileDayBar">
+  <div class="mobile-day-tabs" id="mobileDayTabs"></div>
+</div>
+
+<!-- Mobile single-day event list -->
+<div id="mobileView"></div>
+
+<!-- Mobile FAB -->
+<button class="mobile-add-fab" onclick="openEventModal(null, mobileSelectedDay, '0900')">+</button>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      SECTIONS
+      <button class="btn" style="padding:4px 10px;font-size:10px" onclick="openSectionModal()">+ ADD</button>
+    </div>
+    <div class="sections-list" id="sectionsList"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <!-- CALENDAR (week view) -->
+  <div class="cal-wrap" id="calWrap">
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+  <!-- CALENDAR (month view) -->
+  <div class="cal-wrap" id="monthWrap" style="display:none">
+    <div class="month-grid" id="monthGrid"></div>
+  </div>
+
+</div>
+
+
+<!-- ─── PRINT CONTAINER (hidden, rendered on print) ─── -->
+<div id="printContainer" style="display:none"></div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ─── EVENT MODAL ─── -->
+<div class="modal-backdrop" id="eventModal">
+  <div class="modal">
+    <h2 id="eventModalTitle">ADD MEETING</h2>
+    <div class="field">
+      <label>MEETING TITLE</label>
+      <input type="text" id="ev-title" placeholder="e.g. Commander's Update Brief">
+    </div>
+    <div class="field">
+      <label>SECTION</label>
+      <select id="ev-section"></select>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>START TIME</label>
+        <input type="time" id="ev-start" step="1800">
+      </div>
+      <div class="field">
+        <label>END TIME</label>
+        <input type="time" id="ev-end" step="1800">
+      </div>
+    </div>
+    <div class="field">
+      <label>RECURRENCE — DAYS OF WEEK</label>
+      <div class="dow-grid">
+        <div class="dow-item"><input type="checkbox" id="dow-0" value="0"><label for="dow-0">SUN</label></div>
+        <div class="dow-item"><input type="checkbox" id="dow-1" value="1"><label for="dow-1">MON</label></div>
+        <div class="dow-item"><input type="checkbox" id="dow-2" value="2"><label for="dow-2">TUE</label></div>
+        <div class="dow-item"><input type="checkbox" id="dow-3" value="3"><label for="dow-3">WED</label></div>
+        <div class="dow-item"><input type="checkbox" id="dow-4" value="4"><label for="dow-4">THU</label></div>
+        <div class="dow-item"><input type="checkbox" id="dow-5" value="5"><label for="dow-5">FRI</label></div>
+        <div class="dow-item"><input type="checkbox" id="dow-6" value="6"><label for="dow-6">SAT</label></div>
+      </div>
+    </div>
+    <div class="field">
+      <label>FREQUENCY</label>
+      <select id="ev-freq">
+        <option value="weekly">Weekly (every week)</option>
+        <option value="biweekly">Bi-Weekly (every other week)</option>
+        <option value="monthly">Monthly (specific day of month)</option>
+        <option value="once">One-Time (select date below)</option>
+      </select>
+    </div>
+    <div class="field" id="onceField" style="display:none">
+      <label>DATE (for one-time meetings)</label>
+      <input type="date" id="ev-date">
+    </div>
+    <div class="field">
+      <label>NOTES / LOCATION</label>
+      <textarea id="ev-notes" placeholder="VTC, building, room, etc."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn danger" id="deleteEvBtn" style="display:none;margin-right:auto" onclick="deleteCurrentEvent()">DELETE</button>
+      <button class="btn" onclick="closeEventModal()">CANCEL</button>
+      <button class="btn primary" onclick="saveEvent()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SECTION MODAL ─── -->
+<div class="modal-backdrop" id="sectionModal">
+  <div class="modal">
+    <h2 id="sectionModalTitle">ADD SECTION</h2>
+    <div class="field">
+      <label>SECTION NAME</label>
+      <input type="text" id="sec-name" placeholder="e.g. S4 Log / Transportation">
+    </div>
+    <div class="field">
+      <label>SECTION COLOR</label>
+      <div class="color-row" id="colorRow"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeSectionModal()">CANCEL</button>
+      <button class="btn primary" onclick="saveSection()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── IMPORT MODAL ─── -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal">
+    <h2>IMPORT DATA</h2>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:16px">Paste previously exported JSON or load a saved file.</p>
+    <div class="field">
+      <label>PASTE JSON</label>
+      <textarea id="importJson" style="min-height:120px;font-family:'IBM Plex Mono',monospace;font-size:11px" placeholder='{"sections":[...],"events":[...]}'></textarea>
+    </div>
+    <div class="import-zone" onclick="triggerFileInput()">📁 &nbsp;Or click to load a .json file</div>
+    <input type="file" id="fileInput" style="display:none" accept=".json" onchange="handleFileImport(event)">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeImportModal()">CANCEL</button>
+      <button class="btn primary" onclick="doImport()">IMPORT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── POWER APPS GUIDE MODAL ─── -->
+<div class="modal-backdrop" id="paModal">
+  <div class="modal">
+    <h2>POWER APPS INTEGRATION</h2>
+    <div style="font-size:13px;line-height:1.7;color:var(--text-dim)">
+      <p style="margin-bottom:12px">To deploy this calendar in <strong style="color:var(--accent2)">Microsoft Power Apps</strong>, follow this migration path:</p>
+      <ol style="padding-left:18px;display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+        <li><strong style="color:var(--text)">Export your data</strong> using the EXPORT button — this saves a JSON file with all your sections and meetings.</li>
+        <li><strong style="color:var(--text)">Create a SharePoint List</strong> with columns: Title, Section, StartTime, EndTime, DaysOfWeek, Frequency, Notes.</li>
+        <li><strong style="color:var(--text)">Build a Power Apps Canvas App</strong> using a Gallery component bound to your SharePoint list, filtered by DaysOfWeek.</li>
+        <li><strong style="color:var(--text)">Use Power Automate</strong> to sync recurring logic — a weekly flow can auto-populate calendar events from the master list.</li>
+        <li><strong style="color:var(--text)">Embed in Teams</strong> for org-wide access via the Teams tab connector.</li>
+      </ol>
+      <p style="font-size:11px;color:var(--text-dim)">This HTML app can also be embedded directly in SharePoint as a web part using the <em>Embed</em> component.</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" onclick="closePAModal()">GOT IT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+const PALETTE = [
+  '#c84b4b','#4b7fc8','#c8a84b','#4bc87a',
+  '#c84bb0','#4bc8c8','#c87a4b','#7a4bc8',
+  '#b0c84b','#4b8fc8','#c86e4b','#4bc8a0'
+];
+
+const DAYS = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+const DAY_SHORT = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+
+let state = {
+  sections: [],
+  events: [],
+  hiddenSections: new Set(),
+  editingEventId: null,
+  editingSectionId: null,
+  selectedSlot: null,
+  view: 'week',
+  monthOffset: 0
+};
+
+// Default sections to seed
+const DEFAULT_SECTIONS = [
+  { id: uid(), name: 'S1 / Personnel', color: '#c84b4b' },
+  { id: uid(), name: 'S2 / Intelligence', color: '#4b7fc8' },
+  { id: uid(), name: 'S3 / Operations', color: '#c8a84b' },
+  { id: uid(), name: 'S4 / Logistics', color: '#4bc87a' },
+  { id: uid(), name: 'S6 / Comms', color: '#4bc8c8' },
+];
+
+function uid() {
+  return Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+}
+
+// ═══════════════════════════════════════════
+// LOAD / SAVE
+// ═══════════════════════════════════════════
+function loadState() {
+  try {
+    const raw = localStorage.getItem('battleRhythm');
+    const ver = localStorage.getItem('battleRhythmV');
+    if (raw && ver === '2') {
+      const d = JSON.parse(raw);
+      state.sections = d.sections || [];
+      state.events = d.events || [];
+      state.hiddenSections = new Set(d.hiddenSections || []);
+    } else {
+      state.sections = DEFAULT_SECTIONS;
+      state.events = getDefaultEvents();
+      localStorage.setItem('battleRhythmV', '2');
+    }
+  } catch(e) {
+    state.sections = DEFAULT_SECTIONS;
+    state.events = getDefaultEvents();
+  }
+}
+
+function saveState() {
+  localStorage.setItem('battleRhythm', JSON.stringify({
+    sections: state.sections,
+    events: state.events,
+    hiddenSections: [...state.hiddenSections]
+  }));
+}
+
+function getDefaultEvents() {
+  const s = DEFAULT_SECTIONS;
+  return [
+    // ── MONDAY 0900: 4 concurrent meetings (the demo block) ──
+    { id: uid(), title: "Commander's Update Brief", sectionId: s[2].id, startTime: '0900', endTime: '0930', days: [1,3,5], freq: 'weekly', notes: 'Main CP Conference Room' },
+    { id: uid(), title: 'S1 Personnel Morning Sync', sectionId: s[0].id, startTime: '0900', endTime: '0930', days: [1,2,3,4,5], freq: 'weekly', notes: 'Bldg 210, Rm 4' },
+    { id: uid(), title: 'S2 Intel Update', sectionId: s[1].id, startTime: '0900', endTime: '0930', days: [1,2,3,4,5], freq: 'weekly', notes: 'SCIF' },
+    { id: uid(), title: 'S4 Log Readiness Brief', sectionId: s[3].id, startTime: '0900', endTime: '0930', days: [1,4], freq: 'weekly', notes: 'VTC' },
+
+    // ── TUESDAY 1300: 3 concurrent meetings ──
+    { id: uid(), title: 'S4 Supply Chain Sync', sectionId: s[3].id, startTime: '1300', endTime: '1400', days: [2,4], freq: 'weekly', notes: 'VTC available' },
+    { id: uid(), title: 'S6 Comms Status', sectionId: s[4].id, startTime: '1300', endTime: '1330', days: [2,4], freq: 'weekly', notes: '' },
+    { id: uid(), title: 'S3 OPORD Review', sectionId: s[2].id, startTime: '1300', endTime: '1400', days: [2], freq: 'weekly', notes: 'TOC' },
+
+    // ── Regular solo meetings ──
+    { id: uid(), title: 'Weekly Staff Meeting', sectionId: s[2].id, startTime: '1000', endTime: '1130', days: [5], freq: 'weekly', notes: 'All sections present' },
+    { id: uid(), title: 'S4 Inventory Review', sectionId: s[3].id, startTime: '0900', endTime: '1000', days: [5], freq: 'biweekly', notes: 'Warehouse' },
+    { id: uid(), title: 'Comms Net Check', sectionId: s[4].id, startTime: '1530', endTime: '1600', days: [1,4], freq: 'weekly', notes: '' },
+  ];
+}
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+const TIMES = [];
+for(let h = 5; h <= 21; h++) {
+  TIMES.push(`${String(h).padStart(2,'0')}00`);
+  TIMES.push(`${String(h).padStart(2,'0')}30`);
+}
+
+function timeToMinutes(t) {
+  return parseInt(t.slice(0,2))*60 + parseInt(t.slice(2,4));
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  // Day headers
+  const headerRow = document.createElement('div');
+  headerRow.className = 'cal-day-header';
+  const timeHead = document.createElement('div');
+  timeHead.className = 'day-label first';
+  headerRow.appendChild(timeHead);
+  for(let d=0;d<7;d++){
+    const lbl = document.createElement('div');
+    lbl.className = 'day-label';
+    lbl.textContent = DAYS[d];
+    headerRow.appendChild(lbl);
+  }
+  grid.appendChild(headerRow);
+
+  // Build event lookup: day -> time -> [events]
+  const eventMap = {};
+  for(let d=0;d<7;d++) eventMap[d] = {};
+
+  state.events.forEach(ev => {
+    if(state.hiddenSections.has(ev.sectionId)) return;
+    const days = ev.days || [];
+    days.forEach(d => {
+      const key = ev.startTime;
+      if(!eventMap[d][key]) eventMap[d][key] = [];
+      eventMap[d][key].push(ev);
+    });
+  });
+
+  // Rows
+  TIMES.forEach((time, idx) => {
+    const isHalfHour = time.endsWith('30');
+    const hourClass = Math.floor(idx/2) % 2 === 0 ? 'hour-even' : '';
+
+    const timeCell = document.createElement('div');
+    timeCell.className = 'time-label';
+    timeCell.textContent = isHalfHour ? '' : formatTime(time);
+    grid.appendChild(timeCell);
+
+    for(let d=0;d<7;d++){
+      const slot = document.createElement('div');
+      slot.className = `slot ${hourClass}`;
+      slot.dataset.day = d;
+      slot.dataset.time = time;
+      slot.onclick = (e) => {
+        if(e.target === slot) openEventModal(null, d, time);
+      };
+
+      const evts = eventMap[d][time] || [];
+      if(evts.length === 0 && !isHalfHour) {
+        // empty
+      }
+      evts.forEach(ev => {
+        const sec = state.sections.find(s => s.id === ev.sectionId);
+        const color = sec ? sec.color : '#888';
+        const block = document.createElement('div');
+        block.className = 'event-block';
+        block.style.borderLeftColor = color;
+        block.style.backgroundColor = hexToRgba(color, 0.12);
+        block.style.color = color;
+        block.innerHTML = `<div>
+          <div class="ev-title">${ev.title}</div>
+          <div class="ev-section">${sec ? sec.name : 'Unknown'} · ${formatTime(ev.startTime)}–${formatTime(ev.endTime)} · ${freqLabel(ev.freq)}</div>
+        </div>`;
+        block.onclick = (e) => { e.stopPropagation(); openEventModal(ev.id); };
+        slot.appendChild(block);
+      });
+
+      grid.appendChild(slot);
+    }
+  });
+}
+
+function renderSidebar() {
+  const list = document.getElementById('sectionsList');
+  list.innerHTML = '';
+
+  state.sections.forEach(sec => {
+    const count = state.events.filter(e => e.sectionId === sec.id).length;
+    const hidden = state.hiddenSections.has(sec.id);
+    const item = document.createElement('div');
+    item.className = 'section-item' + (hidden ? '' : ' active');
+    item.innerHTML = `
+      <div class="section-dot" style="background:${sec.color};opacity:${hidden?0.3:1}"></div>
+      <div class="section-name" style="opacity:${hidden?0.4:1}">${sec.name}</div>
+      <div class="section-count">${count}</div>
+      <div class="section-actions">
+        <button class="icon-btn" title="Edit" onclick="openSectionModal('${sec.id}');event.stopPropagation()">✏</button>
+        <button class="icon-btn del" title="Delete" onclick="deleteSection('${sec.id}');event.stopPropagation()">✕</button>
+      </div>
+    `;
+    item.onclick = () => toggleSection(sec.id);
+    list.appendChild(item);
+  });
+}
+
+
+
+function render() {
+  renderSidebar();
+  if(state.view === 'month') renderMonthCalendar();
+  else renderCalendar();
+}
+
+// ═══════════════════════════════════════════
+// VIEW SWITCHING
+// ═══════════════════════════════════════════
+function setView(v) {
+  state.view = v;
+  document.getElementById('calWrap').style.display = v === 'week' ? '' : 'none';
+  document.getElementById('monthWrap').style.display = v === 'month' ? '' : 'none';
+  document.getElementById('monthNav').style.display = v === 'month' ? 'flex' : 'none';
+  document.getElementById('vt-week').classList.toggle('active', v === 'week');
+  document.getElementById('vt-month').classList.toggle('active', v === 'month');
+  render();
+}
+
+function prevMonth() {
+  state.monthOffset--;
+  renderMonthCalendar();
+  updateMonthLabel();
+}
+function nextMonth() {
+  state.monthOffset++;
+  renderMonthCalendar();
+  updateMonthLabel();
+}
+function updateMonthLabel() {
+  const d = new Date();
+  d.setMonth(d.getMonth() + state.monthOffset);
+  const MONTHS = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE',
+                  'JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+  document.getElementById('monthLabel').textContent = MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+// ═══════════════════════════════════════════
+// MONTH RENDER
+// ═══════════════════════════════════════════
+function getEventsForDate(date) {
+  const dow = date.getDay(); // 0=Sun
+  const dateStr = date.toISOString().slice(0,10);
+  const result = [];
+  state.events.forEach(ev => {
+    if(state.hiddenSections.has(ev.sectionId)) return;
+    if(ev.freq === 'once') {
+      if(ev.date === dateStr) result.push(ev);
+      return;
+    }
+    if(!(ev.days||[]).includes(dow)) return;
+    if(ev.freq === 'weekly') { result.push(ev); return; }
+    if(ev.freq === 'biweekly') {
+      // Use a fixed epoch (Jan 1 2024 = Monday) for bi-weekly calc
+      const epoch = new Date('2024-01-01');
+      const weekNum = Math.floor((date - epoch) / (7*24*3600*1000));
+      if(weekNum % 2 === 0) result.push(ev);
+      return;
+    }
+    if(ev.freq === 'monthly') {
+      // Show on first occurrence of that DOW in the month matching the event
+      const firstOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+      const firstDow = firstOfMonth.getDay();
+      const diff = (dow - firstDow + 7) % 7;
+      if(date.getDate() === diff + 1) result.push(ev);
+      return;
+    }
+  });
+  // Sort by start time
+  result.sort((a,b) => a.startTime.localeCompare(b.startTime));
+  return result;
+}
+
+function renderMonthCalendar() {
+  const grid = document.getElementById('monthGrid');
+  grid.innerHTML = '';
+  updateMonthLabel();
+
+  const today = new Date();
+  const base = new Date(today.getFullYear(), today.getMonth() + state.monthOffset, 1);
+  const year = base.getFullYear();
+  const month = base.getMonth();
+
+  // Day-of-week headers
+  ['SUN','MON','TUE','WED','THU','FRI','SAT'].forEach(d => {
+    const h = document.createElement('div');
+    h.className = 'month-day-header';
+    h.textContent = d;
+    grid.appendChild(h);
+  });
+
+  // First cell offset
+  const firstDow = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const daysInPrev = new Date(year, month, 0).getDate();
+
+  // Leading days from prev month
+  for(let i = firstDow - 1; i >= 0; i--) {
+    const d = new Date(year, month-1, daysInPrev - i);
+    grid.appendChild(makeMonthCell(d, true));
+  }
+
+  // Current month days
+  for(let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    const isToday = d.toDateString() === today.toDateString();
+    grid.appendChild(makeMonthCell(d, false, isToday));
+  }
+
+  // Trailing days
+  const total = firstDow + daysInMonth;
+  const trailing = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for(let i = 1; i <= trailing; i++) {
+    const d = new Date(year, month+1, i);
+    grid.appendChild(makeMonthCell(d, true));
+  }
+}
+
+function makeMonthCell(date, otherMonth, isToday) {
+  const cell = document.createElement('div');
+  cell.className = 'month-cell' + (otherMonth ? ' other-month' : '') + (isToday ? ' today' : '');
+  cell.onclick = (e) => { if(e.target === cell) openEventModal(null, date.getDay(), '0900'); };
+
+  const num = document.createElement('div');
+  num.className = 'month-date-num';
+  num.textContent = date.getDate();
+  cell.appendChild(num);
+
+  const events = getEventsForDate(date);
+  const MAX_SHOW = 4;
+  events.slice(0, MAX_SHOW).forEach(ev => {
+    const sec = state.sections.find(s => s.id === ev.sectionId);
+    const color = sec ? sec.color : '#888';
+    const pill = document.createElement('div');
+    pill.className = 'month-event';
+    pill.style.borderLeftColor = color;
+    pill.style.backgroundColor = hexToRgba(color, 0.13);
+    pill.style.color = color;
+    pill.textContent = ev.title;
+    pill.title = `${ev.title} · ${formatTime(ev.startTime)} · ${sec ? sec.name : ''}`;
+    pill.onclick = (e) => { e.stopPropagation(); openEventModal(ev.id); };
+    cell.appendChild(pill);
+  });
+
+  if(events.length > MAX_SHOW) {
+    const more = document.createElement('div');
+    more.className = 'month-more';
+    more.textContent = `+${events.length - MAX_SHOW} more`;
+    cell.appendChild(more);
+  }
+
+  return cell;
+}
+
+// ═══════════════════════════════════════════
+// SECTION ACTIONS
+// ═══════════════════════════════════════════
+function toggleSection(id) {
+  if(state.hiddenSections.has(id)) state.hiddenSections.delete(id);
+  else state.hiddenSections.add(id);
+  saveState();
+  render();
+}
+
+function deleteSection(id) {
+  if(!confirm('Delete this section and all its meetings?')) return;
+  state.sections = state.sections.filter(s => s.id !== id);
+  state.events = state.events.filter(e => e.sectionId !== id);
+  saveState();
+  render();
+  toast('Section deleted');
+}
+
+// ═══════════════════════════════════════════
+// SECTION MODAL
+// ═══════════════════════════════════════════
+function openSectionModal(id) {
+  state.editingSectionId = id || null;
+  const modal = document.getElementById('sectionModal');
+  document.getElementById('sectionModalTitle').textContent = id ? 'EDIT SECTION' : 'ADD SECTION';
+
+  // Color swatches
+  const row = document.getElementById('colorRow');
+  row.innerHTML = '';
+  let selectedColor = PALETTE[state.sections.length % PALETTE.length];
+
+  if(id) {
+    const sec = state.sections.find(s => s.id === id);
+    if(sec) {
+      document.getElementById('sec-name').value = sec.name;
+      selectedColor = sec.color;
+    }
+  } else {
+    document.getElementById('sec-name').value = '';
+  }
+
+  PALETTE.forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'color-swatch' + (c === selectedColor ? ' selected' : '');
+    sw.style.background = c;
+    sw.onclick = () => {
+      row.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+      sw.classList.add('selected');
+    };
+    row.appendChild(sw);
+  });
+
+  modal.classList.add('open');
+  document.getElementById('sec-name').focus();
+}
+
+function closeSectionModal() {
+  document.getElementById('sectionModal').classList.remove('open');
+}
+
+function saveSection() {
+  const name = document.getElementById('sec-name').value.trim();
+  if(!name) { alert('Section name required'); return; }
+  const color = document.querySelector('#colorRow .color-swatch.selected')?.style.background || PALETTE[0];
+
+  if(state.editingSectionId) {
+    const sec = state.sections.find(s => s.id === state.editingSectionId);
+    if(sec) { sec.name = name; sec.color = color; }
+  } else {
+    state.sections.push({ id: uid(), name, color });
+  }
+  saveState();
+  render();
+  closeSectionModal();
+  toast(state.editingSectionId ? 'Section updated' : 'Section added');
+}
+
+// ═══════════════════════════════════════════
+// EVENT MODAL
+// ═══════════════════════════════════════════
+function openEventModal(id, day, time) {
+  state.editingEventId = id || null;
+  const modal = document.getElementById('eventModal');
+  document.getElementById('eventModalTitle').textContent = id ? 'EDIT MEETING' : 'ADD MEETING';
+  document.getElementById('deleteEvBtn').style.display = id ? 'inline-flex' : 'none';
+
+  // Populate section dropdown
+  const sel = document.getElementById('ev-section');
+  sel.innerHTML = state.sections.map(s =>
+    `<option value="${s.id}">${s.name}</option>`
+  ).join('');
+
+  if(id) {
+    const ev = state.events.find(e => e.id === id);
+    if(ev) {
+      document.getElementById('ev-title').value = ev.title;
+      document.getElementById('ev-section').value = ev.sectionId;
+      document.getElementById('ev-start').value = ev.startTime.slice(0,2)+':'+ev.startTime.slice(2,4);
+      document.getElementById('ev-end').value = ev.endTime.slice(0,2)+':'+ev.endTime.slice(2,4);
+      document.getElementById('ev-freq').value = ev.freq || 'weekly';
+      document.getElementById('ev-notes').value = ev.notes || '';
+      document.getElementById('ev-date').value = ev.date || '';
+      // Set checkboxes
+      for(let d=0;d<7;d++) document.getElementById(`dow-${d}`).checked = (ev.days||[]).includes(d);
+      toggleOnceField();
+    }
+  } else {
+    document.getElementById('ev-title').value = '';
+    document.getElementById('ev-start').value = time ? `${time.slice(0,2)}:${time.slice(2,4)}` : '09:00';
+    document.getElementById('ev-end').value = '';
+    document.getElementById('ev-freq').value = 'weekly';
+    document.getElementById('ev-notes').value = '';
+    document.getElementById('ev-date').value = '';
+    for(let d=0;d<7;d++) document.getElementById(`dow-${d}`).checked = day!==undefined ? d===day : false;
+    toggleOnceField();
+  }
+
+  modal.classList.add('open');
+  document.getElementById('ev-title').focus();
+}
+
+function closeEventModal() {
+  document.getElementById('eventModal').classList.remove('open');
+}
+
+function toggleOnceField() {
+  const freq = document.getElementById('ev-freq').value;
+  document.getElementById('onceField').style.display = freq === 'once' ? 'block' : 'none';
+}
+document.getElementById('ev-freq').addEventListener('change', toggleOnceField);
+
+function saveEvent() {
+  const title = document.getElementById('ev-title').value.trim();
+  if(!title) { alert('Title required'); return; }
+  const sectionId = document.getElementById('ev-section').value;
+  const startRaw = document.getElementById('ev-start').value.replace(':','');
+  const endRaw = document.getElementById('ev-end').value.replace(':','');
+  const freq = document.getElementById('ev-freq').value;
+  const notes = document.getElementById('ev-notes').value.trim();
+  const date = document.getElementById('ev-date').value;
+
+  if(!sectionId) { alert('Select a section'); return; }
+
+  const days = [];
+  for(let d=0;d<7;d++) if(document.getElementById(`dow-${d}`).checked) days.push(d);
+  if(freq !== 'once' && days.length === 0) { alert('Select at least one day'); return; }
+
+  const evData = { title, sectionId, startTime: startRaw, endTime: endRaw, days, freq, notes, date };
+
+  if(state.editingEventId) {
+    const idx = state.events.findIndex(e => e.id === state.editingEventId);
+    if(idx !== -1) state.events[idx] = { ...state.events[idx], ...evData };
+  } else {
+    state.events.push({ id: uid(), ...evData });
+  }
+
+  saveState();
+  render();
+  closeEventModal();
+  toast(state.editingEventId ? 'Meeting updated' : 'Meeting added');
+}
+
+function deleteCurrentEvent() {
+  if(!confirm('Delete this meeting?')) return;
+  state.events = state.events.filter(e => e.id !== state.editingEventId);
+  saveState();
+  render();
+  closeEventModal();
+  toast('Meeting deleted');
+}
+
+// ═══════════════════════════════════════════
+// IMPORT / EXPORT
+// ═══════════════════════════════════════════
+function exportData() {
+  const payload = JSON.stringify({ sections: state.sections, events: state.events }, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'battle_rhythm_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  toast('Data exported');
+}
+
+function openImportModal() { document.getElementById('importModal').classList.add('open'); }
+function closeImportModal() { document.getElementById('importModal').classList.remove('open'); }
+function triggerFileInput() { document.getElementById('fileInput').click(); }
+function closePAModal() { document.getElementById('paModal').classList.remove('open'); }
+
+function handleFileImport(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => { document.getElementById('importJson').value = ev.target.result; };
+  reader.readAsText(file);
+}
+
+function doImport() {
+  try {
+    const raw = document.getElementById('importJson').value.trim();
+    const d = JSON.parse(raw);
+    if(d.sections) state.sections = d.sections;
+    if(d.events) state.events = d.events;
+    state.hiddenSections = new Set();
+    saveState();
+    render();
+    closeImportModal();
+    toast('Data imported successfully');
+  } catch(e) {
+    alert('Invalid JSON. Please check the format and try again.');
+  }
+}
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+function formatTime(t) {
+  if(!t || t.length < 4) return '';
+  const h = parseInt(t.slice(0,2));
+  const m = t.slice(2,4);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${m}${ampm}`;
+}
+
+function freqLabel(f) {
+  const map = { weekly:'WKL', biweekly:'BI-WK', monthly:'MNTH', once:'ONCE' };
+  return map[f] || f;
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// Close modals on backdrop click
+document.querySelectorAll('.modal-backdrop').forEach(bd => {
+  bd.addEventListener('click', e => {
+    if(e.target === bd) bd.classList.remove('open');
+  });
+});
+
+
+// ═══════════════════════════════════════════
+// PRINT
+// ═══════════════════════════════════════════
+function printCalendar() {
+  const container = document.getElementById('printContainer');
+  container.innerHTML = '';
+
+  // Build legend
+  const legendHtml = state.sections
+    .filter(s => !state.hiddenSections.has(s.id))
+    .map(s => `<div class="print-legend-item">
+      <div class="print-legend-dot" style="background:${s.color}"></div>
+      <span>${s.name}</span>
+    </div>`).join('');
+
+  if (state.view === 'week') {
+    buildWeekPrint(container, legendHtml);
+  } else {
+    buildMonthPrint(container, legendHtml);
+  }
+
+  window.print();
+}
+
+function buildWeekPrint(container, legendHtml) {
+  // Find time range: only rows that have events, padded by 1 hour either side
+  let minT = 2400, maxT = 0;
+  state.events.forEach(ev => {
+    if(state.hiddenSections.has(ev.sectionId)) return;
+    const s = parseInt(ev.startTime); const e = parseInt(ev.endTime);
+    if(s < minT) minT = s;
+    if(e > maxT) maxT = e;
+  });
+  // Default fallback
+  if(minT === 2400) { minT = 800; maxT = 1700; }
+  // Pad 30 min each side, snap to hour
+  const padMin = Math.max(0,   Math.floor((minT - 100) / 100) * 100);
+  const padMax = Math.min(2359, Math.ceil((maxT + 100) / 100) * 100);
+
+  // Build time slots for this range
+  const printTimes = [];
+  for(let h = Math.floor(padMin/100); h <= Math.floor(padMax/100); h++) {
+    printTimes.push(String(h).padStart(2,'0') + '00');
+    printTimes.push(String(h).padStart(2,'0') + '30');
+  }
+
+  // Build event map
+  const eventMap = {};
+  for(let d=0;d<7;d++) eventMap[d] = {};
+  state.events.forEach(ev => {
+    if(state.hiddenSections.has(ev.sectionId)) return;
+    (ev.days||[]).forEach(d => {
+      if(!eventMap[d][ev.startTime]) eventMap[d][ev.startTime] = [];
+      eventMap[d][ev.startTime].push(ev);
+    });
+  });
+
+  // Build HTML
+  const now = new Date();
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dateStr = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+
+  let html = `
+    <div class="print-header">
+      <div>
+        <div class="print-title">319TH CSSB · BATTLE RHYTHM — WEEKLY</div>
+        <div class="print-subtitle">Recurring Schedule · Printed ${now.toLocaleDateString()}</div>
+      </div>
+      <div class="print-legend">${legendHtml}</div>
+    </div>
+    <div class="print-week-grid">
+      <div class="print-day-hdr ph"></div>
+      ${DAYS.map(d => `<div class="print-day-hdr">${d}</div>`).join('')}
+  `;
+
+  printTimes.forEach((time, idx) => {
+    const isHalf = time.endsWith('30');
+    html += `<div class="print-time-lbl ${isHalf?'half':''}">${isHalf ? '' : formatTime(time)}</div>`;
+    for(let d=0;d<7;d++){
+      const evts = eventMap[d][time] || [];
+      let inner = '';
+      evts.forEach(ev => {
+        const sec = state.sections.find(s => s.id === ev.sectionId);
+        const color = sec ? sec.color : '#888';
+        const bg = hexToRgba(color, 0.15);
+        inner += `<div class="print-event" style="border-left-color:${color};background:${bg};color:${color}">${ev.title}</div>`;
+      });
+      html += `<div class="print-slot ${isHalf?'half':''}">${inner}</div>`;
+    }
+  });
+
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function buildMonthPrint(container, legendHtml) {
+  const now = new Date();
+  const base = new Date(now.getFullYear(), now.getMonth() + state.monthOffset, 1);
+  const year = base.getFullYear();
+  const month = base.getMonth();
+  const MONTHS = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE',
+                  'JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+
+  const firstDow = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const daysInPrev = new Date(year, month, 0).getDate();
+  const trailing = (() => {
+    const total = firstDow + daysInMonth;
+    return total % 7 === 0 ? 0 : 7 - (total % 7);
+  })();
+
+  let html = `
+    <div class="print-header">
+      <div>
+        <div class="print-title">319TH CSSB · BATTLE RHYTHM — ${MONTHS[month]} ${year}</div>
+        <div class="print-subtitle">Monthly Overview · Printed ${now.toLocaleDateString()}</div>
+      </div>
+      <div class="print-legend">${legendHtml}</div>
+    </div>
+    <div class="print-month-grid">
+      ${['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY']
+        .map(d=>`<div class="print-month-day-hdr">${d}</div>`).join('')}
+  `;
+
+  // Leading days
+  for(let i = firstDow - 1; i >= 0; i--) {
+    const d = new Date(year, month-1, daysInPrev - i);
+    html += buildMonthPrintCell(d, true);
+  }
+  // Current month
+  for(let day=1; day<=daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    const isToday = d.toDateString() === now.toDateString();
+    html += buildMonthPrintCell(d, false, isToday);
+  }
+  // Trailing
+  for(let i=1; i<=trailing; i++) {
+    const d = new Date(year, month+1, i);
+    html += buildMonthPrintCell(d, true);
+  }
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function buildMonthPrintCell(date, otherMonth, isToday) {
+  const events = getEventsForDate(date);
+  const numHtml = isToday
+    ? `<div class="print-date-num today-num">${date.getDate()}</div>`
+    : `<div class="print-date-num">${date.getDate()}</div>`;
+
+  let evHtml = '';
+  events.forEach(ev => {
+    const sec = state.sections.find(s => s.id === ev.sectionId);
+    const color = sec ? sec.color : '#888';
+    const bg = hexToRgba(color, 0.13);
+    evHtml += `<div class="print-month-event" style="border-left-color:${color};background:${bg};color:${color}">${formatTime(ev.startTime)} ${ev.title}</div>`;
+  });
+
+  return `<div class="print-month-cell${otherMonth?' other-month':''}">${numHtml}${evHtml}</div>`;
+}
+
+
+
+// ═══════════════════════════════════════════
+// MOBILE UI
+// ═══════════════════════════════════════════
+let mobileSelectedDay = new Date().getDay(); // default to today
+
+function isMobile() {
+  return window.innerWidth <= 768;
+}
+
+function renderMobileDayBar() {
+  const tabs = document.getElementById('mobileDayTabs');
+  tabs.innerHTML = '';
+  const today = new Date().getDay();
+
+  for (let d = 0; d < 7; d++) {
+    const hasEvents = state.events.some(ev =>
+      !state.hiddenSections.has(ev.sectionId) &&
+      (ev.days || []).includes(d)
+    );
+    const tab = document.createElement('div');
+    tab.className = 'mobile-day-tab' +
+      (d === mobileSelectedDay ? ' active' : '') +
+      (hasEvents ? ' has-events' : '');
+    tab.innerHTML = `
+      <span class="tab-day">${DAY_SHORT[d]}</span>
+      <span class="tab-dot"></span>
+    `;
+    tab.onclick = () => selectMobileDay(d);
+    tabs.appendChild(tab);
+  }
+}
+
+function selectMobileDay(day) {
+  mobileSelectedDay = day;
+  renderMobileDayBar();
+  renderMobileView();
+}
+
+function renderMobileView() {
+  const view = document.getElementById('mobileView');
+  view.innerHTML = '';
+
+  // Get events for selected day, sorted by start time
+  const dayEvents = state.events
+    .filter(ev =>
+      !state.hiddenSections.has(ev.sectionId) &&
+      (ev.days || []).includes(mobileSelectedDay)
+    )
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+  if (dayEvents.length === 0) {
+    view.innerHTML = `<div class="mobile-no-events">NO MEETINGS SCHEDULED<br>Tap + to add one</div>`;
+    return;
+  }
+
+  // Group by hour
+  const groups = {};
+  dayEvents.forEach(ev => {
+    const hour = ev.startTime.slice(0, 2) + '00';
+    if (!groups[hour]) groups[hour] = [];
+    groups[hour].push(ev);
+  });
+
+  Object.keys(groups).sort().forEach(hour => {
+    const group = document.createElement('div');
+    group.className = 'mobile-time-group';
+
+    const timeLabel = document.createElement('div');
+    timeLabel.className = 'mobile-time-label';
+    timeLabel.textContent = formatTime(hour);
+    group.appendChild(timeLabel);
+
+    groups[hour].forEach(ev => {
+      const sec = state.sections.find(s => s.id === ev.sectionId);
+      const color = sec ? sec.color : '#888';
+      const card = document.createElement('div');
+      card.className = 'mobile-event-card';
+      card.style.borderLeftColor = color;
+      card.style.color = color;
+      card.innerHTML = `
+        <div class="mobile-ev-title" style="color:${color}">${ev.title}</div>
+        <div class="mobile-ev-meta">
+          <span>${formatTime(ev.startTime)} – ${formatTime(ev.endTime)}</span>
+          <span>${sec ? sec.name : ''}</span>
+          <span>${freqLabel(ev.freq)}</span>
+          ${ev.notes ? `<span>${ev.notes}</span>` : ''}
+        </div>
+      `;
+      card.onclick = () => openEventModal(ev.id);
+      group.appendChild(card);
+    });
+
+    view.appendChild(group);
+  });
+}
+
+function toggleMobileSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  const overlay = document.getElementById('mobileSidebarOverlay');
+  const isOpen = sidebar.style.position === 'fixed';
+
+  if (isOpen) {
+    sidebar.style.position = '';
+    sidebar.style.zIndex = '';
+    sidebar.style.left = '';
+    sidebar.style.top = '';
+    sidebar.style.height = '';
+    sidebar.style.boxShadow = '';
+    overlay.classList.remove('open');
+  } else {
+    sidebar.style.position = 'fixed';
+    sidebar.style.zIndex = '160';
+    sidebar.style.left = '0';
+    sidebar.style.top = '0';
+    sidebar.style.height = '100vh';
+    sidebar.style.boxShadow = '4px 0 24px rgba(0,0,0,.5)';
+    overlay.classList.add('open');
+  }
+}
+
+// Patch render() to also update mobile views
+const _origRender = render;
+window.render = function() {
+  _origRender();
+  if (isMobile()) {
+    renderMobileDayBar();
+    renderMobileView();
+  }
+};
+
+// Handle resize
+window.addEventListener('resize', () => {
+  if (isMobile()) {
+    renderMobileDayBar();
+    renderMobileView();
+  }
+});
+
+// Init mobile on load
+setTimeout(() => {
+  if (isMobile()) {
+    renderMobileDayBar();
+    renderMobileView();
+    // Auto-scroll day bar to today
+    const tabs = document.querySelectorAll('.mobile-day-tab');
+    if (tabs[mobileSelectedDay]) {
+      tabs[mobileSelectedDay].scrollIntoView({ inline: 'center', behavior: 'smooth' });
+    }
+  }
+}, 150);
+
+// ═══════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════
+loadState();
+render();
+
+// Scroll to 0700 on load
+setTimeout(() => {
+  const wrap = document.getElementById('calWrap');
+  // Find the 0700 row approx position (5am is first = row 0, 5:30=1... 0700 = idx 4)
+  wrap.scrollTop = 4 * 40;
+}, 100);
+</script>
+</body>
+</html>
